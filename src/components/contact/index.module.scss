@@ -221,6 +221,11 @@
             overflow: hidden;
         }
 
+        // Turnstile iframe; flexible size fills the form width (min 300px).
+        .turnstile {
+            min-height: 65px;
+        }
+
         .status {
             min-height: 1lh;
             font-size: 0.875rem;

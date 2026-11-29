@@ -9,7 +9,18 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
+
+// Cloudflare Turnstile site key (public). Read at request time so the Dokploy
+// env works without a rebuild; unset renders the form without the widget.
+const turnstileSiteKey =
+    process.env.PUBLIC_TURNSTILE_SITE_KEY ?? import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 ---
+
+{
+    turnstileSiteKey && (
+        <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+    )
+}
 
 <section id="contact" class={styles.contact}>
     <div class={styles.main}>
@@ -61,6 +72,17 @@ const t = useTranslations(lang);
                         maxlength="3000"
                         disabled={!site.contactFormReady}></textarea>
                 </label>
+                {
+                    turnstileSiteKey && (
+                        <div
+                            class:list={["cf-turnstile", styles.turnstile]}
+                            data-sitekey={turnstileSiteKey}
+                            data-theme="dark"
+                            data-size="flexible"
+                            data-language={lang}
+                        />
+                    )
+                }
                 <button type="submit" disabled={!site.contactFormReady}>
                     {t("contact.form.send")}
                 </button>
@@ -195,6 +217,8 @@ const t = useTranslations(lang);
         } finally {
             button.disabled = false;
             button.textContent = form.dataset.send ?? "";
+            // Turnstile tokens are single-use: get a fresh one for the next try.
+            (window as { turnstile?: { reset: () => void } }).turnstile?.reset();
         }
     });
 </script>

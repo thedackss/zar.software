@@ -41,6 +41,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
             message: field(form, "message"),
             lang: lang === "en" ? "en" : "es",
             website: field(form, "website"),
+            // Injected into the form by the Turnstile widget; auth verifies it.
+            turnstileToken: field(form, "cf-turnstile-response"),
         }),
     }).catch((error) => {
         console.error("contact: auth unreachable", error);
