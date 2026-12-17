@@ -16,5 +16,6 @@ export const site = {
         { label: "github", href: "https://github.com/thedackss" },
         { label: "x", href: "https://x.com/thedackss" },
         { label: "instagram", href: "https://instagram.com/thedackss" },
+        { label: "facebook", href: "https://facebook.com/zar.software" },
     ],
 } as const;
