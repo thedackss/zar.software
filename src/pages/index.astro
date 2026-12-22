@@ -1,8 +1,5 @@
 ---
-import { preferredLang } from "@/i18n/negotiate";
-
-// Language negotiator: cookie choice > Accept-Language > Spanish.
-const lang = preferredLang(Astro.request, Astro.cookies.get("lang")?.value) ?? "es";
-
-return Astro.redirect(`/${lang}/`, 302);
+import Landing from "@/layouts/landing/index.astro";
 ---
+
+<Landing lang="es" />
