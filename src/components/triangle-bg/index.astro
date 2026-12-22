@@ -1,0 +1,476 @@
+---
+// Procedural equilateral triangle lattice with a particles-style spawn & despawn
+// lifecycle: triangles and small clusters continuously build in (edges drawing
+// out, vertex dots appearing, subtle shaded fills fading in), hold briefly, and
+// unbuild across the grid. Some triangles intentionally stay incomplete (1-2
+// edges). Adapts automatically to dark and light themes.
+---
+
+<canvas
+    data-triangle-bg
+    aria-hidden="true"
+    class="pointer-events-none fixed inset-0 -z-10 h-full w-full"></canvas>
+
+<script>
+    const canvas = document.querySelector<HTMLCanvasElement>("[data-triangle-bg]");
+    if (canvas) {
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+            interface Vertex {
+                x: number;
+                y: number;
+            }
+            interface Edge {
+                a: number;
+                b: number;
+                prog: number;
+                accent: number;
+            }
+            interface Tri {
+                a: number;
+                b: number;
+                c: number;
+                cx: number;
+                cy: number;
+                edges: [number, number, number];
+                neighbors: number[];
+                // Lifecycle state
+                alive: boolean;
+                age: number;
+                life: number;
+                incompleteMask: number; // bitmask of edges to draw (1..7); 7 = complete
+                shaded: boolean;
+                shadeTier: number;
+                accent: boolean;
+                order: [number, number, number];
+            }
+
+            let vertices: Vertex[] = [];
+            let edges: Edge[] = [];
+            let tris: Tri[] = [];
+            let width = 0;
+            let height = 0;
+            let lastTime = performance.now();
+            let spawnAccum = 0;
+            let raf = 0;
+
+            let theme = {
+                isLight: false,
+                inkRgb: "228, 230, 234",
+                brandRgb: "248, 195, 1",
+            };
+
+            function readTheme() {
+                const isLight = document.documentElement.dataset.theme === "light";
+                theme = {
+                    isLight,
+                    inkRgb: isLight ? "31, 35, 41" : "228, 230, 234",
+                    brandRgb: "248, 195, 1",
+                };
+            }
+
+            function spawnTri(idx: number, delay = 0, forceAccent = false) {
+                const t = tris[idx];
+                if (!t || t.alive) return;
+                t.alive = true;
+                t.age = -delay;
+                t.life = 8 + Math.random() * 6;
+
+                // ~34% of spawned triangles stay intentionally incomplete (1 or 2 edges)
+                if (Math.random() < 0.34) {
+                    const masks = [1, 2, 4, 3, 5, 6];
+                    t.incompleteMask = masks[Math.floor(Math.random() * masks.length)]!;
+                    t.shaded = false;
+                } else {
+                    t.incompleteMask = 7;
+                    t.shaded = Math.random() < 0.36;
+                }
+
+                t.shadeTier = Math.random() < 0.25 ? 2 : Math.random() < 0.6 ? 1 : 0;
+                t.accent = forceAccent || Math.random() < 0.12;
+
+                // Randomize edge draw order
+                const o: [number, number, number] = [0, 1, 2];
+                for (let i = 2; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const tmp = o[i]!;
+                    o[i] = o[j]!;
+                    o[j] = tmp;
+                }
+                t.order = o;
+            }
+
+            function buildGrid() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas!.width = Math.round(width * dpr);
+                canvas!.height = Math.round(height * dpr);
+                ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const side = width < 640 ? 35 : 42;
+                const rowH = (side * Math.sqrt(3)) / 2;
+                const cols = Math.ceil(width / side) + 3;
+                const rows = Math.ceil(height / rowH) + 3;
+
+                const grid: number[][] = [];
+                vertices = [];
+                for (let r = 0; r < rows; r++) {
+                    const row: number[] = [];
+                    const xOff = (r % 2) * (side / 2) - side;
+                    const y = (r - 1) * rowH;
+                    for (let c = 0; c < cols; c++) {
+                        row.push(vertices.length);
+                        vertices.push({ x: c * side + xOff, y });
+                    }
+                    grid.push(row);
+                }
+
+                const edgeIndex = new Map<string, number>();
+                const edgeToTris = new Map<number, number[]>();
+                edges = [];
+                tris = [];
+
+                const getEdge = (i1: number, i2: number): number => {
+                    const a = Math.min(i1, i2);
+                    const b = Math.max(i1, i2);
+                    const key = `${a}:${b}`;
+                    const existing = edgeIndex.get(key);
+                    if (existing !== undefined) return existing;
+                    const id = edges.length;
+                    edges.push({ a, b, prog: 0, accent: 0 });
+                    edgeIndex.set(key, id);
+                    edgeToTris.set(id, []);
+                    return id;
+                };
+
+                const pushTri = (a: number, b: number, c: number) => {
+                    const va = vertices[a]!;
+                    const vb = vertices[b]!;
+                    const vc = vertices[c]!;
+                    const cx = (va.x + vb.x + vc.x) / 3;
+                    const cy = (va.y + vb.y + vc.y) / 3;
+                    const e0 = getEdge(a, b);
+                    const e1 = getEdge(b, c);
+                    const e2 = getEdge(c, a);
+                    const id = tris.length;
+                    tris.push({
+                        a,
+                        b,
+                        c,
+                        cx,
+                        cy,
+                        edges: [e0, e1, e2],
+                        neighbors: [],
+                        alive: false,
+                        age: 0,
+                        life: 5,
+                        incompleteMask: 7,
+                        shaded: false,
+                        shadeTier: 0,
+                        accent: false,
+                        order: [0, 1, 2],
+                    });
+                    edgeToTris.get(e0)!.push(id);
+                    edgeToTris.get(e1)!.push(id);
+                    edgeToTris.get(e2)!.push(id);
+                };
+
+                for (let r = 0; r < rows - 1; r++) {
+                    const even = r % 2 === 0;
+                    for (let c = 0; c < cols - 1; c++) {
+                        const tl = grid[r]![c]!;
+                        const tr = grid[r]![c + 1]!;
+                        const bl = grid[r + 1]![c]!;
+                        const br = grid[r + 1]![c + 1]!;
+                        if (even) {
+                            pushTri(tl, tr, bl);
+                            pushTri(tr, br, bl);
+                        } else {
+                            pushTri(tl, tr, br);
+                            pushTri(tl, br, bl);
+                        }
+                    }
+                }
+
+                // Wire up neighbor links so clusters can grow organically
+                for (const owners of edgeToTris.values()) {
+                    if (owners.length === 2) {
+                        const t1 = owners[0]!;
+                        const t2 = owners[1]!;
+                        tris[t1]!.neighbors.push(t2);
+                        tris[t2]!.neighbors.push(t1);
+                    }
+                }
+
+                // Seed initial clusters so the lattice builds in organically on load
+                const targetInitial = Math.round(tris.length * 0.24);
+                const seedCount = Math.max(4, Math.round(tris.length / 65));
+                const frontier: number[] = [];
+                for (let s = 0; s < seedCount; s++) {
+                    const pick = Math.floor(Math.random() * tris.length);
+                    if (!tris[pick]!.alive) {
+                        spawnTri(pick, reduced ? 0 : Math.random() * 0.4);
+                        if (reduced) tris[pick]!.age = 2;
+                        frontier.push(pick);
+                    }
+                }
+
+                let spawned = frontier.length;
+                let guard = 0;
+                while (spawned < targetInitial && guard < targetInitial * 6) {
+                    guard++;
+                    let nextIdx = -1;
+                    if (frontier.length && Math.random() < 0.8) {
+                        const from = tris[frontier[Math.floor(Math.random() * frontier.length)]!]!;
+                        const cand = from.neighbors.filter((n) => !tris[n]!.alive);
+                        if (cand.length) {
+                            nextIdx = cand[Math.floor(Math.random() * cand.length)]!;
+                        }
+                    }
+                    if (nextIdx === -1) {
+                        const pick = Math.floor(Math.random() * tris.length);
+                        if (!tris[pick]!.alive) nextIdx = pick;
+                    }
+                    if (nextIdx !== -1) {
+                        spawnTri(nextIdx, reduced ? 0 : Math.random() * 2.4);
+                        if (reduced) tris[nextIdx]!.age = 2;
+                        frontier.push(nextIdx);
+                        spawned++;
+                    }
+                }
+
+                lastTime = performance.now();
+            }
+
+            function easeOut(t: number): number {
+                const c = Math.max(0, Math.min(1, t));
+                return 1 - Math.pow(1 - c, 3);
+            }
+
+            function maintainPopulation(dt: number) {
+                let aliveCount = 0;
+                const aliveIndices: number[] = [];
+                for (let i = 0; i < tris.length; i++) {
+                    if (tris[i]!.alive) {
+                        aliveCount++;
+                        aliveIndices.push(i);
+                    }
+                }
+                const target = Math.round(tris.length * 0.24);
+                if (aliveCount >= target) return;
+
+                // Spawn rate scales automatically with grid size so it never empties out
+                const deficit = target - aliveCount;
+                spawnAccum += Math.max(deficit * 0.6, target / 11) * dt;
+                const toSpawn = Math.min(4, Math.floor(spawnAccum));
+                spawnAccum -= toSpawn;
+
+                for (let n = 0; n < toSpawn; n++) {
+                    // 75% grow off an existing live cluster, 25% start a fresh pocket
+                    let start = -1;
+                    if (aliveIndices.length && Math.random() < 0.75) {
+                        const host =
+                            tris[aliveIndices[Math.floor(Math.random() * aliveIndices.length)]!]!;
+                        const free = host.neighbors.filter((nb) => !tris[nb]!.alive);
+                        if (free.length) start = free[Math.floor(Math.random() * free.length)]!;
+                    }
+                    if (start === -1) {
+                        const pick = Math.floor(Math.random() * tris.length);
+                        if (!tris[pick]!.alive) start = pick;
+                    }
+                    if (start !== -1) {
+                        spawnTri(start, 0);
+                        aliveIndices.push(start);
+                    }
+                }
+            }
+
+            function render(now: number) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+
+                if (!reduced) {
+                    maintainPopulation(dt);
+                }
+
+                // Reset per-frame edge/dot accumulation
+                for (const e of edges) {
+                    e.prog = 0;
+                    e.accent = 0;
+                }
+                const dotAlphaBuf = new Float32Array(vertices.length);
+                const dotAccentBuf = new Float32Array(vertices.length);
+
+                ctx!.clearRect(0, 0, width, height);
+                const { isLight, inkRgb, brandRgb } = theme;
+                const lineAlpha = isLight ? 0.11 : 0.095;
+                const dotMax = isLight ? 0.22 : 0.2;
+                const shades = isLight ? [0.02, 0.04, 0.065] : [0.018, 0.038, 0.06];
+
+                // 1. Update triangles, draw shaded faces, and accumulate edge/vertex visibility
+                for (const t of tris) {
+                    if (!t.alive) continue;
+                    if (!reduced) t.age += dt;
+                    if (t.age < 0) continue;
+                    if (!reduced && t.age >= t.life) {
+                        t.alive = false;
+                        continue;
+                    }
+
+                    const rem = t.life - t.age;
+                    let minEdgeProg = 1;
+
+                    for (let k = 0; k < 3; k++) {
+                        if ((t.incompleteMask & (1 << k)) === 0) {
+                            minEdgeProg = 0;
+                            continue;
+                        }
+                        const slot = t.order[k]!;
+                        const inProg = easeOut((t.age - slot * 0.22) / 0.75);
+                        const outProg = reduced ? 1 : easeOut((rem - (2 - slot) * 0.18) / 0.85);
+                        const p = Math.min(inProg, outProg);
+                        if (p < minEdgeProg) minEdgeProg = p;
+
+                        if (p > 0.01) {
+                            const e = edges[t.edges[k]!]!;
+                            if (p > e.prog) e.prog = p;
+                            if (t.accent && p > e.accent) e.accent = p;
+                        }
+                    }
+
+                    if (t.shaded && minEdgeProg > 0.15) {
+                        const f = easeOut((minEdgeProg - 0.15) / 0.85);
+                        const base = t.accent ? (isLight ? 0.09 : 0.05) : shades[t.shadeTier]!;
+                        const va = vertices[t.a]!;
+                        const vb = vertices[t.b]!;
+                        const vc = vertices[t.c]!;
+                        ctx!.fillStyle = `rgba(${t.accent ? brandRgb : inkRgb}, ${(base * f).toFixed(4)})`;
+                        ctx!.beginPath();
+                        ctx!.moveTo(va.x, va.y);
+                        ctx!.lineTo(vb.x, vb.y);
+                        ctx!.lineTo(vc.x, vc.y);
+                        ctx!.closePath();
+                        ctx!.fill();
+                    }
+                }
+
+                // 2. Draw edges (normal + faint accent edges separately for crisp 1px lines)
+                ctx!.lineWidth = 1;
+                ctx!.strokeStyle = `rgba(${inkRgb}, ${lineAlpha})`;
+                ctx!.beginPath();
+                for (const e of edges) {
+                    if (e.prog <= 0.01) continue;
+                    const va = vertices[e.a]!;
+                    const vb = vertices[e.b]!;
+                    const d = Math.min(1, e.prog * 2);
+                    if (d > dotAlphaBuf[e.a]!) dotAlphaBuf[e.a] = d;
+                    if (d > dotAlphaBuf[e.b]!) dotAlphaBuf[e.b] = d;
+                    if (e.accent > dotAccentBuf[e.a]!) dotAccentBuf[e.a] = e.accent;
+                    if (e.accent > dotAccentBuf[e.b]!) dotAccentBuf[e.b] = e.accent;
+
+                    if (e.accent <= 0.01) {
+                        ctx!.moveTo(va.x, va.y);
+                        ctx!.lineTo(va.x + (vb.x - va.x) * e.prog, va.y + (vb.y - va.y) * e.prog);
+                    }
+                }
+                ctx!.stroke();
+
+                ctx!.strokeStyle = `rgba(${brandRgb}, ${isLight ? 0.15 : 0.12})`;
+                ctx!.beginPath();
+                for (const e of edges) {
+                    if (e.prog <= 0.01 || e.accent <= 0.01) continue;
+                    const va = vertices[e.a]!;
+                    const vb = vertices[e.b]!;
+                    ctx!.moveTo(va.x, va.y);
+                    ctx!.lineTo(va.x + (vb.x - va.x) * e.prog, va.y + (vb.y - va.y) * e.prog);
+                }
+                ctx!.stroke();
+
+                // 3. Draw crisp vertex dots
+                for (let i = 0; i < vertices.length; i++) {
+                    const a = dotAlphaBuf[i]!;
+                    if (a <= 0.02) continue;
+                    const v = vertices[i]!;
+                    const isAcc = dotAccentBuf[i]! > 0.2;
+                    ctx!.fillStyle = `rgba(${isAcc ? brandRgb : inkRgb}, ${(dotMax * a).toFixed(4)})`;
+                    ctx!.fillRect(v.x - 0.75, v.y - 0.75, 1.5, 1.5);
+                }
+
+                if (!reduced && !document.hidden) {
+                    raf = requestAnimationFrame(render);
+                }
+            }
+
+            function startLoop() {
+                cancelAnimationFrame(raf);
+                lastTime = performance.now();
+                if (reduced) {
+                    render(lastTime);
+                } else {
+                    raf = requestAnimationFrame(render);
+                }
+            }
+
+            readTheme();
+            buildGrid();
+            startLoop();
+
+            // On desktop, moving the mouse gently spawns nearby triangles in the lattice
+            if (finePointer && !reduced) {
+                let lastMouseSpawn = 0;
+                window.addEventListener(
+                    "mousemove",
+                    (e) => {
+                        const now = performance.now();
+                        if (now - lastMouseSpawn < 60) return;
+                        lastMouseSpawn = now;
+                        const mx = e.clientX;
+                        const my = e.clientY;
+                        let woke = 0;
+                        for (let i = 0; i < tris.length && woke < 2; i++) {
+                            const t = tris[i]!;
+                            if (t.alive) continue;
+                            const dx = t.cx - mx;
+                            const dy = t.cy - my;
+                            if (dx * dx + dy * dy < 110 * 110 && Math.random() < 0.55) {
+                                spawnTri(i, 0, Math.random() < 0.4);
+                                woke++;
+                            }
+                        }
+                    },
+                    { passive: true },
+                );
+            }
+
+            new MutationObserver(() => {
+                readTheme();
+                if (reduced) render(performance.now());
+            }).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ["data-theme"],
+            });
+
+            let resizeTimer = 0;
+            window.addEventListener("resize", () => {
+                window.clearTimeout(resizeTimer);
+                resizeTimer = window.setTimeout(() => {
+                    if (
+                        Math.abs(window.innerWidth - width) > 20 ||
+                        Math.abs(window.innerHeight - height) > 80
+                    ) {
+                        buildGrid();
+                        startLoop();
+                    }
+                }, 150);
+            });
+
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden && !reduced) startLoop();
+            });
+        }
+    }
+</script>
