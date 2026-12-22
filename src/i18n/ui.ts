@@ -3,28 +3,28 @@ export type Lang = (typeof languages)[number];
 
 export const ui = {
     es: {
-        "meta.title": "zar.software | páginas web a la medida",
+        "meta.title": "zar.software | software a la medida",
         "meta.description":
-            "Diseño y desarrollo de páginas web: landings, portafolios, tiendas y aplicaciones a la medida.",
+            "Diseño y desarrollo de software a la medida: sitios web, tiendas en línea, sistemas internos y automatización.",
 
         "nav.services": "Servicios",
         "nav.projects": "Proyectos",
         "nav.contact": "Contacto",
 
-        "hero.chip": "@thedackss · disponible para proyectos",
-        "hero.title.pre": "Páginas web",
+        "hero.chip": "disponible para proyectos",
+        "hero.title.pre": "Software",
         "hero.title.accent": "a la medida",
         "hero.lead":
-            "Diseño y desarrollo sitios rápidos y modernos: landings, portafolios, tiendas y aplicaciones web que hacen crecer tu negocio.",
-        "hero.cta.primary": "Quiero mi página",
+            "Diseño y desarrollo páginas web, tiendas en línea y sistemas a la medida que resuelven problemas reales y hacen crecer tu negocio.",
+        "hero.cta.primary": "Cotizar proyecto",
         "hero.cta.secondary": "Ver proyectos",
 
-        "term.whoami.out": "Diego Zamora - desarrollador web",
-        "term.services.l1": "SITIOS ....... landings · portafolios · tiendas",
-        "term.services.l2": "APPS ......... aplicaciones web a la medida",
-        "term.services.l3": "EXTRAS ....... SEO · mantenimiento · APIs",
-        "term.projects.out": "zakielpc.com · zar.mx · diego.zar.mx",
-        "term.deploy.out": "✓ tu sitio en línea",
+        "term.whoami.out": "Diego Zamora - desarrollador de software",
+        "term.services.l1": "SITIOS ....... landings · portafolios · catálogos",
+        "term.services.l2": "SISTEMAS ..... paneles · pedidos · herramientas",
+        "term.services.l3": "EXTRAS ....... automatización · soporte · SEO",
+        "term.projects.out": "huimanguillo.mx · zakielpc.com · nomi.zar.mx · zar.mx",
+        "term.deploy.out": "✓ tu proyecto en línea",
         "term.cmd.help": "ayuda",
         "term.cmd.services": "zar --servicios",
         "term.help.l1": "ayuda ............ mostrar esta lista",
@@ -44,28 +44,28 @@ export const ui = {
         "term.zarhelp.l4": "deploy ........... publicar tu sitio",
         "term.zarhelp.l5": "open <ruta> ...... abrir una ruta (~ = inicio)",
         "term.open.usage": "uso: zar open <ruta>",
-        "term.info.l1": "zar.software - páginas web a la medida",
+        "term.info.l1": "zar.software - software a la medida",
         "term.info.l2": "por Diego Zamora (@thedackss)",
         "term.notfound": "zsh: {cmd}: comando no encontrado - escribe 'ayuda'",
 
         "services.title": "Servicios",
         "services.web.title": "Sitios web",
         "services.web.desc":
-            "Landings, portafolios y tiendas que se ven bien en cualquier dispositivo y convierten visitas en clientes.",
-        "services.apps.title": "Aplicaciones web",
+            "Landings, portafolios y catálogos rápidos, claros y pensados para verse bien en cualquier celular.",
+        "services.apps.title": "Sistemas y apps",
         "services.apps.desc":
-            "Software a la medida para las necesidades únicas de tu negocio: paneles, sistemas y herramientas internas.",
-        "services.seo.title": "SEO",
-        "services.seo.desc":
-            "Optimización para buscadores: que tus clientes te encuentren en Google antes que a tu competencia.",
-        "services.support.title": "Mantenimiento & APIs",
+            "Herramientas hechas a cómo trabajas: paneles, pedidos, inventarios, reservas y control interno.",
+        "services.automation.title": "Automatización",
+        "services.automation.desc":
+            "Conecto tus herramientas para quitar trabajo manual: pedidos por WhatsApp, pagos en línea, correos y avisos.",
+        "services.support.title": "Soporte y mejoras",
         "services.support.desc":
-            "Soporte continuo, mejoras y desarrollo e integración de APIs para conectar tus sistemas.",
+            "Me encargo de que todo siga en línea, rápido, visible en Google y creciendo junto con tu negocio.",
 
         "projects.title": "Proyectos",
         "projects.more": "mostrar más",
-        "projects.pan.desc":
-            "Panadería con 60+ años de tradición: pedidos en línea, sucursales y pedidos por WhatsApp.",
+        "projects.huimanguillo.desc":
+            "Directorio local de negocios de Huimanguillo, Tabasco: categorías, perfiles y contacto directo.",
         "projects.zakielpc.desc":
             "Sitio para creador de contenido: catálogo de PCs gamer, precios y cotización.",
         "projects.zarmx.desc": "Hub personal minimalista.",
@@ -73,7 +73,6 @@ export const ui = {
             "Extensión para Chrome y Firefox: descarga álbumes e historiales de chat de tu Nomi.",
         "projects.auth.desc":
             "Servicio central de autenticación para las apps zar: sesiones, roles y panel de administración.",
-        "projects.diego.desc": "Portafolio personal v1.",
 
         "contact.title": "Contacto",
         "contact.lead": "Cuéntame qué necesitas y te respondo lo antes posible.",
@@ -86,6 +85,7 @@ export const ui = {
         "contact.form.error": "Algo falló, intenta de nuevo o escríbeme directo.",
         "contact.form.wip": "en construcción",
         "contact.card.email": "Correo",
+        "contact.direct": "directo",
         "contact.email": "contacto@zar.software",
 
         "404.out": "error: 404 - página no encontrada",
@@ -95,32 +95,39 @@ export const ui = {
         "langmodal.prompt": "¿cambiar a español?",
         "langmodal.yes": "sí",
         "langmodal.no": "no",
+        "whatsapp.fab": "contáctame",
+        "whatsapp.prefill": "Hola Diego, vi zar.software y me gustaría cotizar un proyecto.",
 
-        "footer.rights": "© 2026 Zar",
+        "nav.theme.dark": "oscuro",
+        "nav.theme.light": "claro",
+        "nav.theme.toggle": "cambiar entre tema oscuro y claro",
+        "nav.menu": "menú",
+        "nav.close": "cerrar",
+        "nav.time": "hora local de Diego (México)",
     },
     en: {
-        "meta.title": "zar.software | custom-built websites",
+        "meta.title": "zar.software | custom-built software",
         "meta.description":
-            "Web design and development: landings, portfolios, stores and custom web applications.",
+            "Custom software design and development: websites, online stores, internal systems and automation.",
 
         "nav.services": "Services",
         "nav.projects": "Projects",
         "nav.contact": "Contact",
 
-        "hero.chip": "@thedackss · available for projects",
-        "hero.title.pre": "Websites",
+        "hero.chip": "available for projects",
+        "hero.title.pre": "Software",
         "hero.title.accent": "custom-built",
         "hero.lead":
-            "I design and build fast, modern sites: landings, portfolios, stores and web apps that grow your business.",
-        "hero.cta.primary": "I want my website",
+            "I design and build websites, online stores and custom systems that solve real problems and help your business grow.",
+        "hero.cta.primary": "Start a project",
         "hero.cta.secondary": "See projects",
 
-        "term.whoami.out": "Diego Zamora - web developer",
-        "term.services.l1": "SITES ........ landings · portfolios · stores",
-        "term.services.l2": "APPS ......... custom web applications",
-        "term.services.l3": "EXTRAS ....... SEO · maintenance · APIs",
-        "term.projects.out": "zakielpc.com · zar.mx · diego.zar.mx",
-        "term.deploy.out": "✓ your site is live",
+        "term.whoami.out": "Diego Zamora - software developer",
+        "term.services.l1": "SITES ........ landings · portfolios · catalogs",
+        "term.services.l2": "SYSTEMS ...... dashboards · orders · tools",
+        "term.services.l3": "EXTRAS ....... automation · support · SEO",
+        "term.projects.out": "huimanguillo.mx · zakielpc.com · nomi.zar.mx · zar.mx",
+        "term.deploy.out": "✓ your project is live",
         "term.cmd.help": "help",
         "term.cmd.services": "zar --services",
         "term.help.l1": "help ............. show this list",
@@ -140,28 +147,28 @@ export const ui = {
         "term.zarhelp.l4": "deploy ........... ship your site",
         "term.zarhelp.l5": "open <path> ...... open a path (~ = home)",
         "term.open.usage": "usage: zar open <path>",
-        "term.info.l1": "zar.software - custom-built websites",
+        "term.info.l1": "zar.software - custom-built software",
         "term.info.l2": "by Diego Zamora (@thedackss)",
         "term.notfound": "zsh: {cmd}: command not found - type 'help'",
 
         "services.title": "Services",
         "services.web.title": "Websites",
         "services.web.desc":
-            "Landings, portfolios and stores that look great on any device and turn visits into clients.",
-        "services.apps.title": "Web applications",
+            "Fast, clear landings, portfolios and catalogs built to look great on any phone.",
+        "services.apps.title": "Custom systems",
         "services.apps.desc":
-            "Tailored software for your business's unique needs: dashboards, systems and internal tools.",
-        "services.seo.title": "SEO",
-        "services.seo.desc":
-            "Search engine optimization: let your clients find you on Google before your competition.",
-        "services.support.title": "Maintenance & APIs",
+            "Tools built around how you work: dashboards, orders, inventory, bookings and internal operations.",
+        "services.automation.title": "Automation",
+        "services.automation.desc":
+            "I connect your tools to cut manual work: WhatsApp orders, online payments, emails and alerts.",
+        "services.support.title": "Support & updates",
         "services.support.desc":
-            "Ongoing support, improvements, and API development and integration to connect your systems.",
+            "I keep everything online, fast, visible on Google and evolving as your business grows.",
 
         "projects.title": "Projects",
         "projects.more": "show more",
-        "projects.pan.desc":
-            "Bakery with 60+ years of tradition: online ordering, branches and WhatsApp orders.",
+        "projects.huimanguillo.desc":
+            "Local business directory for Huimanguillo, Tabasco: categories, profiles and direct contact.",
         "projects.zakielpc.desc":
             "Site for a content creator: gamer PC catalog, pricing and quotes.",
         "projects.zarmx.desc": "Minimalist personal hub.",
@@ -169,7 +176,6 @@ export const ui = {
             "Chrome and Firefox extension: download your Nomi albums and chat histories.",
         "projects.auth.desc":
             "Central authentication service for the zar apps: sessions, roles and an admin panel.",
-        "projects.diego.desc": "Personal portfolio v1.",
 
         "contact.title": "Contact",
         "contact.lead": "Tell me what you need and I'll get back to you as soon as possible.",
@@ -182,6 +188,7 @@ export const ui = {
         "contact.form.error": "Something went wrong - try again or write to me directly.",
         "contact.form.wip": "under construction",
         "contact.card.email": "Email",
+        "contact.direct": "direct",
         "contact.email": "contact@zar.software",
 
         "404.out": "error: 404 - page not found",
@@ -191,8 +198,15 @@ export const ui = {
         "langmodal.prompt": "switch to English?",
         "langmodal.yes": "yes",
         "langmodal.no": "no",
+        "whatsapp.fab": "contact me",
+        "whatsapp.prefill": "Hi Diego, I saw zar.software and I'd like to talk about a project.",
 
-        "footer.rights": "© 2026 Zar",
+        "nav.theme.dark": "dark",
+        "nav.theme.light": "light",
+        "nav.theme.toggle": "switch between dark and light theme",
+        "nav.menu": "menu",
+        "nav.close": "close",
+        "nav.time": "Diego's local time (Mexico)",
     },
 } as const;
 
