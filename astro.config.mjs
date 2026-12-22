@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import node from "@astrojs/node";
+import tailwindcss from "@tailwindcss/vite";
 
 // https://astro.build/config
 export default defineConfig({
@@ -14,9 +15,10 @@ export default defineConfig({
         mode: "standalone",
     }),
     redirects: {
-        "/servicios": "/es/servicios",
-        "/proyectos": "/es/proyectos",
-        "/contacto": "/es/contacto",
+        "/es": "/",
+        "/es/servicios": "/servicios",
+        "/es/proyectos": "/proyectos",
+        "/es/contacto": "/contacto",
         "/services": "/en/services",
         "/projects": "/en/projects",
         "/contact": "/en/contact",
@@ -25,11 +27,12 @@ export default defineConfig({
         defaultLocale: "es",
         locales: ["es", "en"],
         routing: {
-            prefixDefaultLocale: true,
+            prefixDefaultLocale: false,
             redirectToDefaultLocale: false,
         },
     },
     vite: {
+        plugins: [tailwindcss()],
         resolve: {
             // Allow folder-per-component imports to resolve `index.astro`
             extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json", ".astro"],

@@ -1,0 +1,78 @@
+---
+// A panel with its title cut into the top border, like a tiling-WM window.
+// Astro port of the playbook terminal-ui kit's Frame (components/xp/frame.tsx).
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"section"> & {
+    /** Element to render: "a" makes the whole panel a link. */
+    as?: "section" | "div" | "article" | "a" | "aside";
+    title?: string;
+    /** Optional label cut into the top border on the right (a shell name, a tag). */
+    meta?: string;
+    /** Outline in the accent: the panel that matters most right now. */
+    focus?: boolean;
+    /** Red outline for error panels (the 404 terminal). */
+    tone?: "default" | "error";
+    /** Background behind the cut-in titles: the surface this frame sits on. */
+    on?: "background" | "card";
+    href?: string;
+    target?: string;
+    rel?: string;
+};
+
+const {
+    as: Tag = "section",
+    title,
+    meta,
+    focus = false,
+    tone = "default",
+    on = "background",
+    class: className,
+    ...rest
+} = Astro.props;
+
+const cut = on === "card" ? "bg-card" : "bg-background";
+const hasTitle = title || Astro.slots.has("title");
+---
+
+<Tag
+    class:list={[
+        "relative rounded-md border bg-card/55 backdrop-blur-sm",
+        focus &&
+            "border-brand shadow-[0_0_0_1px_color-mix(in_oklch,var(--brand)_18%,transparent),0_0_20px_color-mix(in_oklch,var(--brand)_7%,transparent)]",
+        tone === "error" && "border-danger",
+        className,
+    ]}
+    {...rest}
+>
+    {
+        hasTitle && (
+            <span
+                class:list={[
+                    "absolute -top-[0.72em] left-2.5 block max-w-[calc(100%-1.25rem)] truncate px-1.5 text-xs leading-normal",
+                    cut,
+                    tone === "error"
+                        ? "text-danger"
+                        : focus
+                          ? "text-brand-ink"
+                          : "text-muted-foreground",
+                ]}
+            >
+                <slot name="title">{title}</slot>
+            </span>
+        )
+    }
+    {
+        meta && (
+            <span
+                class:list={[
+                    "absolute -top-[0.72em] right-2.5 block px-1.5 text-xs leading-normal text-muted-foreground",
+                    cut,
+                ]}
+            >
+                {meta}
+            </span>
+        )
+    }
+    <slot />
+</Tag>

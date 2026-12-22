@@ -1,0 +1,218 @@
+@import "tailwindcss";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * Terminal UI theme, copied from the playbook guide terminal-ui (24XP look)
+ * and cut down for a sales site: two themes (dark = the kit's oled, light =
+ * the kit's day) and a fixed accent, the zar yellow.
+ *
+ * --brand is the yellow as a fill or a line (buttons, badges, focus borders);
+ * --brand-ink is the accent as text: yellow on dark, dark ink on light, where
+ * yellow text would fail contrast. Text never uses --brand directly.
+ */
+@custom-variant dark (&:is(.dark *));
+
+:root,
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --brand: #f8c301;
+    --brand-foreground: #0b0d10;
+    --brand-ink: var(--brand);
+
+    --background: #000000;
+    --foreground: #e4e6ea;
+    --card: #000000;
+    --card-foreground: #e4e6ea;
+    --popover: #000000;
+    --popover-foreground: #e4e6ea;
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: #050607;
+    --secondary-foreground: #e4e6ea;
+    --muted: #050607;
+    --muted-foreground: #8a909b;
+    --accent: color-mix(in oklch, var(--brand) 12%, var(--background));
+    --accent-foreground: var(--brand-ink);
+    --destructive: #ed8796;
+    --border: #23272e;
+    --input: #2a2f37;
+    --ring: var(--brand);
+    --radius: 0.2rem;
+
+    /* Status colors: fixed, never follow the accent. */
+    --ok: #a6da95;
+    --warn: #eed49f;
+    --danger: #ed8796;
+}
+
+/* light: same structure, dark ink on light paper; yellow only as a fill. */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --brand-ink: #1f2329;
+
+    --background: #f5f6f8;
+    --foreground: #1f2329;
+    --card: #ffffff;
+    --card-foreground: #1f2329;
+    --popover: #ffffff;
+    --popover-foreground: #1f2329;
+    --secondary: #eceef2;
+    --secondary-foreground: #1f2329;
+    --muted: #eceef2;
+    --muted-foreground: #5f6673;
+    --border: #d5d9e0;
+    --input: #c9ced6;
+    --ring: #1f2329;
+    --ok: #2f8a3e;
+    --warn: #9a6200;
+    --danger: #c9364b;
+    --destructive: #c9364b;
+}
+
+@theme inline {
+    --font-sans: "JetBrains Mono Variable", ui-monospace, monospace;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-brand-ink: var(--brand-ink);
+    --color-ok: var(--ok);
+    --color-warn: var(--warn);
+    --color-danger: var(--danger);
+
+    --animate-blink: blink 1.1s steps(1) infinite;
+
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: var(--radius);
+    --radius-lg: calc(var(--radius) * 1.6);
+    --radius-xl: calc(var(--radius) * 2.4);
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes reveal {
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-blink {
+        animation: none;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        @apply bg-background text-foreground font-mono antialiased;
+        scroll-behavior: smooth;
+    }
+    ::selection {
+        background: color-mix(in oklch, var(--brand) 25%, transparent);
+    }
+    :focus-visible {
+        outline: 1px solid var(--ring);
+        outline-offset: 2px;
+    }
+    /*
+     * One long word or URL must never make the page wider than the screen:
+     * let flex and grid children shrink, and break words longer than a line.
+     * :where() keeps this at zero specificity, so min-w-* classes still win.
+     */
+    :where(main, [role="dialog"]) :where(*) {
+        min-width: 0;
+    }
+    :where(main, [role="dialog"]) {
+        overflow-wrap: anywhere;
+    }
+}
+
+/*
+ * Terminal screen content. Slot API for components/terminal (plain classes
+ * on slotted elements):
+ *   .line       prompt line, revealed at var(--delay, 0s)
+ *   .out        output line, muted, revealed at var(--delay, 0s)
+ *   .p          the "$" prompt glyph
+ *   .ok / .err  success / error output color
+ *   .cmd        typed by JS character-by-character; set --typing-delay and
+ *               --typing-duration (no CSS width trick: it clipped the last
+ *               glyph in Firefox)
+ */
+@layer components {
+    .term-screen :where(.line, .out) {
+        opacity: 0;
+        animation: reveal 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        animation-delay: var(--delay, 0s);
+    }
+    .term-screen .p {
+        @apply mr-1.5 font-bold text-brand-ink;
+    }
+    .term-screen .out {
+        @apply pl-4 whitespace-pre-wrap text-muted-foreground;
+    }
+    .term-screen .ok {
+        @apply text-ok;
+    }
+    .term-screen .err {
+        @apply text-danger;
+    }
+    .term-screen .cmd {
+        visibility: hidden;
+        white-space: pre;
+    }
+    .term-screen .cmd.typing::after {
+        content: "";
+        display: inline-block;
+        width: 0.6ch;
+        height: 1.1em;
+        margin-left: 1px;
+        background: var(--brand);
+        vertical-align: text-bottom;
+    }
+    /* Accent words in a headline: yellow text on dark, a yellow
+       highlighter stroke under dark ink on light. */
+    .brand-mark {
+        color: var(--brand-ink);
+    }
+    :root[data-theme="light"] .brand-mark {
+        background: linear-gradient(
+            transparent 60%,
+            var(--brand) 60%,
+            var(--brand) 92%,
+            transparent 92%
+        );
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .term-screen :where(.line, .out) {
+            animation-duration: 0s;
+            animation-delay: 0s;
+        }
+    }
+}

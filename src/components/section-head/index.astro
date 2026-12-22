@@ -1,0 +1,17 @@
+---
+// Section heading: the section's ~/path as a small prompt line in the accent,
+// then the title in normal case (sales copy stays readable).
+interface Props {
+    path: string;
+    title: string;
+    lead?: string;
+}
+
+const { path, title, lead } = Astro.props;
+---
+
+<header class="mb-7">
+    <p class="text-xs text-brand-ink"><span class="text-muted-foreground">$ cd</span> {path}</p>
+    <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h2>
+    {lead && <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{lead}</p>}
+</header>
