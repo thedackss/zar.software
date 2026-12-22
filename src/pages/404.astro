@@ -10,7 +10,7 @@ import { preferredLang } from "@/i18n/negotiate";
 // cookie choice > Accept-Language > Spanish.
 const path = Astro.url.pathname;
 
-const prefixed = /^\/(es|en)(\/|$)/.exec(path)?.[1] as Lang | undefined;
+const prefixed: Lang | undefined = /^\/en(\/|$)/.test(path) ? "en" : undefined;
 
 const preferred = preferredLang(Astro.request, Astro.cookies.get("lang")?.value);
 
@@ -22,8 +22,8 @@ const suggest = prefixed && preferred && preferred !== prefixed ? preferred : un
 
 <Base lang={lang} title="404">
     <Nav lang={lang} />
-    <main>
+    <main class="flex w-full flex-1 px-4">
         <NotFound lang={lang} path={path} suggest={suggest} />
     </main>
-    <Footer lang={lang} />
+    <Footer />
 </Base>

@@ -1,5 +1,10 @@
 ---
-import styles from "./index.module.scss";
+// Top bar in the terminal-ui style: brand and the current ~/path in the
+// accent. From sm up: section links (current one bracketed), then Diego's
+// clock, language and theme at the right edge. On phones those move into a
+// [menu] panel that drops below the bar (the guide's "more" sheet).
+import Frame from "@/components/frame/index.astro";
+import { site } from "@/config";
 import { useTranslations, type Lang } from "@/i18n/ui";
 import { routes, type RouteKey } from "@/i18n/routes";
 
@@ -13,15 +18,441 @@ const t = useTranslations(lang);
 
 const other = lang === "es" ? "en" : "es";
 const langTarget = `${routes[page][other]}?lang=${other}`;
+const langNames: Record<Lang, string> = { es: "español", en: "english" };
+
+// "/es/servicios" -> "~/servicios"; home -> "~"
+const pathLabel = (key: RouteKey) =>
+    key === "home" ? "~" : `~/${routes[key][lang].split("/").pop()}`;
+
+const links = (["projects", "services", "contact"] as const).map((key) => ({
+    key,
+    href: routes[key][lang],
+    label: t(`nav.${key}`).toLowerCase(),
+    path: pathLabel(key),
+    title: `${t(`nav.${key}`)} | ${site.name}`,
+}));
+
+const clock = () =>
+    new Date().toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "America/Mexico_City",
+    });
+
+// Boxed control (lang, theme); the bar and the menu set their own size.
+const boxed =
+    "inline-flex items-center justify-center gap-1.5 border text-foreground transition-colors hover:border-brand hover:text-brand-ink";
+const barSize = "h-6 px-2";
+const menuSize = "h-9 px-3";
 ---
 
-<nav class={styles.nav}>
-    <a class={styles.brand} href={routes.home[lang]}>zar.software</a>
+<header
+    class="fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md [transform:translateZ(0)] sm:sticky sm:top-0 sm:bottom-auto sm:border-t-0 sm:border-b sm:bg-background sm:pb-0 sm:backdrop-blur-none sm:[transform:none]"
+>
+    <nav
+        class="mx-auto flex h-13 max-w-6xl items-center gap-2 px-4 text-xs text-muted-foreground sm:h-11"
+    >
+        <a
+            href={routes.home[lang]}
+            class="font-bold tracking-wide text-foreground hover:text-brand-ink"
+        >
+            zar.software
+        </a>
+        <span
+            class="truncate text-brand-ink"
+            data-nav-path
+            data-home={pathLabel("home")}
+            data-home-href={routes.home[lang]}
+            data-home-title={t("meta.title")}
+        >
+            {pathLabel(page)}
+        </span>
 
-    <div class={styles.links}>
-        <a href={routes.services[lang]}>{t("nav.services")}</a>
-        <a href={routes.projects[lang]}>{t("nav.projects")}</a>
-        <a href={routes.contact[lang]}>{t("nav.contact")}</a>
-        <a class={styles.lang} href={langTarget} rel="nofollow">{other.toUpperCase()}</a>
+        <span class="ml-auto hidden items-center gap-4 sm:flex">
+            {
+                links.map((link) => (
+                    <a
+                        href={link.href}
+                        data-nav-link={link.key}
+                        data-path={link.path}
+                        data-title={link.title}
+                        aria-current={page === link.key ? "page" : undefined}
+                        class="group px-1 py-2 hover:text-foreground aria-[current=page]:text-brand-ink"
+                    >
+                        <span class="hidden group-aria-[current=page]:inline">[</span>
+                        {link.label}
+                        <span class="hidden group-aria-[current=page]:inline">]</span>
+                    </a>
+                ))
+            }
+        </span>
+
+        {/* Controls at the right edge, set apart from the links. */}
+        <span class="ml-2 hidden items-center gap-2 border-l pl-4 sm:flex">
+            <span
+                class="mr-1 hidden tabular-nums md:inline"
+                title={t("nav.time")}
+                aria-label={t("nav.time")}
+                data-clock
+            >
+                {clock()}
+            </span>
+            <a
+                href={langTarget}
+                rel="nofollow"
+                hreflang={other}
+                title={langNames[other]}
+                class:list={[boxed, barSize]}
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path>
+                </svg>
+                <span>{lang}</span>
+            </a>
+            <button
+                type="button"
+                data-theme-toggle
+                aria-label={t("nav.theme.toggle")}
+                title={t("nav.theme.toggle")}
+                class:list={[boxed, "size-6 cursor-pointer"]}
+            >
+                {/* Show current state: moon on dark, sun on light */}
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="in-data-[theme=light]:hidden"
+                    aria-hidden="true"
+                >
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="hidden in-data-[theme=light]:block"
+                    aria-hidden="true"
+                >
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2"></path>
+                    <path d="M12 20v2"></path>
+                    <path d="m4.93 4.93 1.41 1.41"></path>
+                    <path d="m17.66 17.66 1.41 1.41"></path>
+                    <path d="M2 12h2"></path>
+                    <path d="M20 12h2"></path>
+                    <path d="m6.34 17.66-1.41 1.41"></path>
+                    <path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+            </button>
+        </span>
+
+        {/* Phones: one [menu] button instead of the links and controls. */}
+        <button
+            type="button"
+            data-menu-toggle
+            data-open={t("nav.menu")}
+            data-close={t("nav.close")}
+            aria-expanded="false"
+            aria-controls="nav-menu"
+            class="ml-auto shrink-0 cursor-pointer py-2 pl-2 text-foreground hover:text-brand-ink sm:hidden"
+        >
+            <span class="text-brand-ink">[</span><span data-menu-label>{t("nav.menu")}</span><span
+                class="text-brand-ink">]</span
+            >
+        </button>
+    </nav>
+</header>
+
+<div
+    id="nav-menu"
+    data-menu
+    hidden
+    class="fixed inset-x-0 top-0 bottom-[calc(3.3125rem+env(safe-area-inset-bottom))] z-50 overflow-y-auto bg-background/85 backdrop-blur-sm sm:hidden"
+>
+    <div class="flex min-h-full flex-col justify-end px-4 pt-8 pb-5">
+        <Frame
+            as="div"
+            title="~/"
+            focus
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("nav.menu")}
+            class="px-0 pt-3 pb-0"
+        >
+            <ul>
+                {
+                    links.map((link) => (
+                        <li class="border-b">
+                            <a
+                                href={link.href}
+                                data-nav-link={link.key}
+                                data-path={link.path}
+                                aria-current={page === link.key ? "page" : undefined}
+                                class="group flex items-center justify-between gap-3 px-4 py-3.5 text-sm text-foreground hover:text-brand-ink aria-[current=page]:text-brand-ink"
+                            >
+                                <span>
+                                    <span
+                                        class="invisible mr-1.5 text-brand-ink group-aria-[current=page]:visible"
+                                        aria-hidden="true"
+                                    >
+                                        &gt;
+                                    </span>
+                                    {link.label}
+                                </span>
+                                <span class="text-xs text-muted-foreground">{link.path}</span>
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+            <div class="flex items-center justify-between gap-3 px-4 py-4 text-xs">
+                <a href={langTarget} rel="nofollow" hreflang={other} class:list={[boxed, menuSize]}>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                        <path d="M2 12h20"></path>
+                    </svg>
+                    <span>{langNames[lang]}</span>
+                </a>
+                <button
+                    type="button"
+                    data-theme-toggle
+                    aria-label={t("nav.theme.toggle")}
+                    class:list={[boxed, menuSize, "cursor-pointer"]}
+                >
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="in-data-[theme=light]:hidden"
+                        aria-hidden="true"
+                    >
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        class="hidden in-data-[theme=light]:block"
+                        aria-hidden="true"
+                    >
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                    <span class="in-data-[theme=light]:hidden">{t("nav.theme.dark")}</span>
+                    <span class="hidden in-data-[theme=light]:inline">{t("nav.theme.light")}</span>
+                </button>
+            </div>
+        </Frame>
     </div>
-</nav>
+</div>
+
+<script>
+    import { applyTheme, currentTheme } from "@/lib/theme";
+
+    // Theme toggles (bar and menu): flip dark and light, remember the choice.
+    for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+        button.addEventListener("click", () => {
+            applyTheme(currentTheme() === "dark" ? "light" : "dark");
+        });
+    }
+
+    // Clock: Diego's local time, refreshed each half minute.
+    const clock = document.querySelector<HTMLElement>("[data-clock]");
+    const tick = () => {
+        if (!clock) return;
+        clock.textContent = new Date().toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "America/Mexico_City",
+        });
+    };
+    setInterval(tick, 30_000);
+
+    // Phone menu: opens below the bar, locks page scroll, keeps keyboard focus
+    // inside (button + panel), closes on a link, the backdrop or Escape.
+    const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+    const menu = document.querySelector<HTMLElement>("[data-menu]");
+    const label = toggle?.querySelector<HTMLElement>("[data-menu-label]");
+
+    function focusables(): HTMLElement[] {
+        if (!toggle || !menu) return [];
+        return [toggle, ...menu.querySelectorAll<HTMLElement>("a[href], button")];
+    }
+
+    function setOpen(open: boolean, returnFocus = false) {
+        if (!toggle || !menu) return;
+        menu.hidden = !open;
+        toggle.setAttribute("aria-expanded", String(open));
+        if (label) label.textContent = (open ? toggle.dataset.close : toggle.dataset.open) ?? "";
+        document.documentElement.style.overflow = open ? "hidden" : "";
+        if (open) menu.querySelector<HTMLElement>("a[href]")?.focus();
+        else if (returnFocus) toggle.focus();
+    }
+
+    toggle?.addEventListener("click", () => setOpen(menu?.hidden === true));
+
+    menu?.addEventListener("click", (event) => {
+        const target = event.target as Element;
+        // the bare backdrop around the panel, or any link in it
+        if (target === menu || target === menu.firstElementChild) setOpen(false, true);
+        else if (target.closest("a[href]")) setOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (!menu || menu.hidden) return;
+        if (event.key === "Escape") {
+            setOpen(false, true);
+            return;
+        }
+        if (event.key !== "Tab") return;
+        const items = focusables();
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
+    // Growing past the phone breakpoint shows the full bar: drop the menu.
+    window.matchMedia("(min-width: 640px)").addEventListener("change", (event) => {
+        if (event.matches) setOpen(false);
+    });
+
+    // Follow the section in view: ~/path label, active link, tab title, and URL.
+    const pathLabel = document.querySelector<HTMLElement>("[data-nav-path]");
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]")];
+    const sections = [...new Set(links.map((link) => link.dataset.navLink ?? ""))]
+        .map((key) => document.getElementById(key))
+        .filter((section): section is HTMLElement => section !== null);
+
+    function mark(key: string | null) {
+        for (const link of links) {
+            if (link.dataset.navLink === key) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+        }
+        if (pathLabel) {
+            const current = links.find((link) => link.dataset.navLink === key);
+            pathLabel.textContent = current?.dataset.path ?? pathLabel.dataset.home ?? "~";
+        }
+    }
+
+    if (sections.length) {
+        let shown: string | null | undefined;
+        let settling = false;
+        let settleTimer = 0;
+
+        // Pause scroll-follow briefly during programmatic smooth scrolls from nav clicks
+        document.addEventListener("click", (event) => {
+            const anchor = (event.target as Element).closest("a");
+            if (!anchor || anchor.origin !== location.origin || anchor.search) return;
+            const navKey =
+                anchor.dataset.navLink ??
+                (anchor.pathname === pathLabel?.dataset.homeHref ? "" : null);
+            if (navKey === null) return;
+            settling = true;
+            window.clearTimeout(settleTimer);
+            mark(navKey || null);
+            shown = navKey || null;
+            settleTimer = window.setTimeout(() => {
+                settling = false;
+            }, 650);
+        });
+
+        function detectSection(): string | null {
+            if (window.scrollY < 80) return null;
+            const atBottom =
+                window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+            if (atBottom) return sections[sections.length - 1]!.id;
+
+            // Cap the reading line so tall 1440p/4K viewports hit every section cleanly
+            const line = Math.min(window.innerHeight * 0.4, 460);
+            let current: string | null = null;
+            for (const section of sections) {
+                if (section.getBoundingClientRect().top <= line) current = section.id;
+            }
+            return current;
+        }
+
+        function follow() {
+            if (settling) return;
+            const key = detectSection();
+            if (key === shown) return;
+            shown = key;
+            mark(key);
+
+            const current = links.find((link) => link.dataset.navLink === key);
+            const targetHref = current?.getAttribute("href") ?? pathLabel?.dataset.homeHref;
+            const targetTitle = current?.dataset.title ?? pathLabel?.dataset.homeTitle;
+            if (targetTitle) document.title = targetTitle;
+            if (targetHref && location.pathname !== targetHref) {
+                history.replaceState(history.state, "", targetHref);
+            }
+        }
+
+        window.addEventListener("scroll", follow, { passive: true });
+        window.addEventListener("resize", follow, { passive: true });
+        // Run once after initial load/scroll-to-section settles
+        requestAnimationFrame(() => requestAnimationFrame(follow));
+    }
+</script>

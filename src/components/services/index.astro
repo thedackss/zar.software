@@ -1,6 +1,8 @@
 ---
-import styles from "./index.module.scss";
+import Frame from "@/components/frame/index.astro";
+import SectionHead from "@/components/section-head/index.astro";
 import { useTranslations, type Lang } from "@/i18n/ui";
+import { routes } from "@/i18n/routes";
 
 interface Props {
     lang: Lang;
@@ -12,22 +14,23 @@ const t = useTranslations(lang);
 const services = [
     { title: t("services.web.title"), desc: t("services.web.desc") },
     { title: t("services.apps.title"), desc: t("services.apps.desc") },
-    { title: t("services.seo.title"), desc: t("services.seo.desc") },
+    { title: t("services.automation.title"), desc: t("services.automation.desc") },
     { title: t("services.support.title"), desc: t("services.support.desc") },
 ];
 ---
 
-<section id="services" class={styles.services}>
-    <h2>{t("services.title")}</h2>
+<section id="services" class="scroll-mt-16">
+    <SectionHead path={`~/${routes.services[lang].split("/").pop()}`} title={t("services.title")} />
 
-    <div class={styles.grid}>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {
             services.map((service, i) => (
-                <article class={styles.card}>
-                    <span class={styles.index}>0{i + 1}</span>
-                    <h3>{service.title}</h3>
-                    <p>{service.desc}</p>
-                </article>
+                <Frame as="article" title={`0${i + 1}`} class="px-4 pt-5 pb-4">
+                    <h3 class="text-sm font-bold text-foreground">{service.title}</h3>
+                    <p class="mt-2 text-[0.8rem] leading-relaxed text-muted-foreground">
+                        {service.desc}
+                    </p>
+                </Frame>
             ))
         }
     </div>

@@ -1,27 +1,30 @@
 ---
-import styles from "./index.module.scss";
 import { site } from "@/config";
-import { useTranslations, type Lang } from "@/i18n/ui";
-
-interface Props {
-    lang: Lang;
-}
-
-const { lang } = Astro.props;
-const t = useTranslations(lang);
 ---
 
-<footer class={styles.footer}>
-    <p>{t("footer.rights")}</p>
-
-    <div class={styles.socials}>
+<footer class="mt-20 border-t bg-background/60 backdrop-blur-md">
+    <div
+        class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] text-xs text-muted-foreground sm:gap-x-4 sm:py-6"
+    >
+        <a
+            href="https://zar.mx"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-brand-ink hover:underline"
+        >
+            zar.mx
+        </a>
         {
-            site.socials.map((social) => (
-                <a href={social.href} target="_blank" rel="noopener noreferrer">
-                    {social.label}
+            site.socials.map((link) => (
+                <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-brand-ink"
+                >
+                    {link.label}
                 </a>
             ))
         }
-        <a href="https://zar.mx" target="_blank" rel="noopener noreferrer"> zar.mx </a>
     </div>
 </footer>

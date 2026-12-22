@@ -1,5 +1,4 @@
 ---
-import styles from "./index.module.scss";
 import Terminal from "@/components/terminal/index.astro";
 import { site } from "@/config";
 import { useTranslations, type Lang } from "@/i18n/ui";
@@ -17,12 +16,12 @@ const detected = suggest === "en" ? "en - english" : "es - español";
 ---
 
 <aside
-    class={styles.modal}
+    class="fixed right-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 w-[22rem] max-w-[calc(100vw-2rem)] shadow-[0_0_2rem_rgb(0_0_0/0.5)] sm:bottom-4"
     role="dialog"
     aria-label={t("langmodal.prompt")}
     data-snooze-hours={site.langSuggestSnoozeHours}
 >
-    <Terminal title="zar lang" tab="?" size="small" glass>
+    <Terminal title="zar lang" tab="?" size="small" focus>
         <p class="line" style="--delay: 1.4s">
             <span class="p">$</span><span
                 class="cmd"
@@ -34,8 +33,14 @@ const detected = suggest === "en" ? "en - english" : "es - español";
         <p class="out" style="--delay: 2.3s">{detected}</p>
         <p class="out" style="--delay: 2.9s">
             → {t("langmodal.prompt")}
-            <a href={target} class={styles.yes}>[{t("langmodal.yes")}]</a>
-            <button type="button" class={styles.no}>[{t("langmodal.no")}]</button>
+            <a href={target} class="ml-1.5 py-0.5 font-bold text-brand-ink hover:underline"
+                >[{t("langmodal.yes")}]</a
+            >
+            <button
+                type="button"
+                class="ml-2 cursor-pointer py-0.5 text-muted-foreground hover:text-foreground"
+                >[{t("langmodal.no")}]</button
+            >
         </p>
     </Terminal>
 </aside>

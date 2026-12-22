@@ -1,5 +1,6 @@
 ---
-import "@/pages/index.scss";
+import "@/styles/app.css";
+import TriangleBg from "@/components/triangle-bg/index.astro";
 import { site } from "@/config";
 import { useTranslations, type Lang } from "@/i18n/ui";
 import { routes, type RouteKey } from "@/i18n/routes";
@@ -25,9 +26,26 @@ const jsonLd = JSON.stringify({
 });
 ---
 
-<html lang={lang}>
+<html lang={lang} data-theme="dark">
     <head>
         <meta charset="utf-8" />
+        {
+            /* Paint the theme before first render (no flash): the visitor's saved
+            choice, else the system setting. Mirrors lib/theme.ts. */
+        }
+        <script is:inline>
+            (function () {
+                let theme = null;
+                try {
+                    theme = localStorage.getItem("zar.software.theme");
+                } catch {
+                    // no storage (private mode): fall back to the system setting
+                }
+                if (theme !== "dark" && theme !== "light")
+                    theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+                document.documentElement.dataset.theme = theme;
+            })();
+        </script>
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -36,7 +54,12 @@ const jsonLd = JSON.stringify({
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="apple-mobile-web-app-title" content="zar" />
-        <meta name="theme-color" content="#050505" />
+        <meta name="theme-color" content="#000000" />
+        <script is:inline>
+            // theme-color follows the theme painted above
+            if (document.documentElement.dataset.theme === "light")
+                document.currentScript.previousElementSibling.setAttribute("content", "#f5f6f8");
+        </script>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="generator" content={Astro.generator} />
         <title>{title ? `${title} | ${site.name}` : t("meta.title")}</title>
@@ -61,7 +84,8 @@ const jsonLd = JSON.stringify({
         <meta name="twitter:image" content={`${site.url}/og-${lang}.png`} />
         <script type="application/ld+json" set:html={jsonLd} />
     </head>
-    <body>
+    <body class="flex min-h-dvh flex-col">
+        <TriangleBg />
         <slot />
     </body>
 </html>

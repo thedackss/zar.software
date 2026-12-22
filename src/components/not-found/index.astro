@@ -1,5 +1,4 @@
 ---
-import styles from "./index.module.scss";
 import Terminal from "@/components/terminal/index.astro";
 import { buildCommands } from "@/components/terminal/commands";
 import { useTranslations, type Lang } from "@/i18n/ui";
@@ -16,7 +15,7 @@ const t = useTranslations(lang);
 const tSuggest = suggest && useTranslations(suggest);
 ---
 
-<section class={styles.notFound}>
+<section class="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 py-16">
     <Terminal
         title="diego@zar: ~"
         tab="!"
@@ -27,6 +26,8 @@ const tSuggest = suggest && useTranslations(suggest);
         notFound={t("term.notfound")}
         prefill="zar open ~"
         inputDelay={suggest ? "2.1s" : "1.2s"}
+        screenClass="h-64"
+        class="w-full"
     >
         <p class="line" style="--delay: 0.2s"><span class="p">$</span>zar open {path}</p>
         <p class="out err" style="--delay: 0.7s">{t("404.out")}</p>
@@ -37,12 +38,18 @@ const tSuggest = suggest && useTranslations(suggest);
                         <span class="p">$</span>lang --detect
                     </p>
                     <p class="out" style="--delay: 1.6s">
-                        → <a href={routes.home[suggest]}>{tSuggest("404.switch")}</a>
+                        →{" "}
+                        <a class="text-brand-ink hover:underline" href={routes.home[suggest]}>
+                            {tSuggest("404.switch")}
+                        </a>
                     </p>
                 </>
             )
         }
     </Terminal>
 
-    <a class={styles.home} href={routes.home[lang]}>{t("404.home")}</a>
+    <a
+        class="border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-brand hover:text-brand-ink"
+        href={routes.home[lang]}>{t("404.home")}</a
+    >
 </section>

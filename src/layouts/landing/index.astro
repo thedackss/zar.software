@@ -7,6 +7,7 @@ import Projects from "@/components/projects/index.astro";
 import Contact from "@/components/contact/index.astro";
 import Footer from "@/components/footer/index.astro";
 import LangModal from "@/components/lang-modal/index.astro";
+import WhatsappFab from "@/components/whatsapp-fab/index.astro";
 import { useTranslations, type Lang } from "@/i18n/ui";
 import { routes, type RouteKey } from "@/i18n/routes";
 import { preferredLang } from "@/i18n/negotiate";
@@ -40,13 +41,18 @@ const sectionByPath = JSON.stringify(
 
 <Base lang={lang} page={page} title={titles[page]}>
     <Nav lang={lang} page={page} />
-    <main data-section={page === "home" ? undefined : page} data-routes={sectionByPath}>
+    <main
+        class="mx-auto grid w-full max-w-6xl flex-1 gap-20 px-4"
+        data-section={page === "home" ? undefined : page}
+        data-routes={sectionByPath}
+    >
         <TerminalHero lang={lang} />
-        <Services lang={lang} />
         <Projects lang={lang} />
+        <Services lang={lang} />
         <Contact lang={lang} />
     </main>
-    <Footer lang={lang} />
+    <Footer />
+    <WhatsappFab lang={lang} />
     {suggest && <LangModal suggest={suggest} target={`${routes[page][suggest]}?lang=${suggest}`} />}
 </Base>
 

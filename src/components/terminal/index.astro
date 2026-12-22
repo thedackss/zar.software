@@ -1,5 +1,8 @@
 ---
-import styles from "./index.module.scss";
+// Shared terminal window: a Frame with the session title cut into the border,
+// a screen for the typed session and an optional status line. See the
+// .term-screen rules in styles/app.css for the slotted-content class API.
+import Frame from "@/components/frame/index.astro";
 import type { CommandOutput } from "./commands";
 
 interface Props {
@@ -8,12 +11,15 @@ interface Props {
     shell?: string;
     size?: "normal" | "small";
     tone?: "accent" | "error";
-    glass?: boolean;
+    focus?: boolean;
     writable?: boolean;
     commands?: Record<string, CommandOutput[]>;
     notFound?: string;
     inputDelay?: string;
     prefill?: string;
+    /** Extra classes for the screen (height). Writable screens scroll. */
+    screenClass?: string;
+    class?: string;
 }
 
 const {
@@ -22,35 +28,46 @@ const {
     shell,
     size = "normal",
     tone = "accent",
-    glass = false,
+    focus = false,
     writable = false,
     commands,
     notFound,
     inputDelay,
     prefill,
+    screenClass,
+    class: className,
 } = Astro.props;
 ---
 
-<div
-    class:list={[
-        styles.term,
-        size === "small" && styles.small,
-        tone === "error" && styles.error,
-        glass && styles.glass,
-    ]}
+<Frame
+    as="div"
+    meta={shell}
+    focus={focus && tone !== "error"}
+    tone={tone === "error" ? "error" : "default"}
+    class:list={["flex flex-col", size === "small" ? "text-xs" : "text-xs sm:text-sm", className]}
     data-commands={writable ? JSON.stringify({ commands: commands ?? {}, notFound }) : undefined}
 >
-    <div class={styles.bar}>
-        <span class={styles.tab}>{tab}</span>
-        <p>{title}</p>
-        {shell && <span class={styles.shell}>{shell}</span>}
-    </div>
-    <div class={styles.screen}>
+    <Fragment slot="title">
+        <span
+            class:list={[
+                "mr-1.5 px-1 font-bold",
+                tone === "error" ? "bg-danger text-background" : "bg-brand text-brand-foreground",
+            ]}>{tab}</span
+        >{title}
+    </Fragment>
+    <div
+        class:list={[
+            "term-screen flex flex-col",
+            size === "small" ? "gap-1 px-3 pt-4 pb-3" : "gap-1.5 px-4 pt-5 pb-4",
+            writable && "overflow-y-auto [scrollbar-width:thin]",
+            screenClass,
+        ]}
+    >
         <slot />
         {
             writable && (
                 <form
-                    class:list={["line", styles.inputLine]}
+                    class="line flex items-center"
                     style={inputDelay ? `--delay: ${inputDelay}` : undefined}
                 >
                     <span class="p">$</span>
@@ -61,6 +78,7 @@ const {
                         autocapitalize="off"
                         spellcheck="false"
                         aria-label={title}
+                        class="min-w-0 flex-1 border-none bg-transparent p-0 text-foreground caret-brand-ink outline-none focus-visible:outline-none"
                     />
                 </form>
             )
@@ -68,12 +86,12 @@ const {
     </div>
     {
         Astro.slots.has("status") && (
-            <div class={styles.status}>
+            <div class="mt-auto flex items-center justify-between gap-3 border-t px-3 py-1 text-[0.7rem] text-muted-foreground">
                 <slot name="status" />
             </div>
         )
     }
-</div>
+</Frame>
 
 <script>
     const LANG_LABELS: Record<string, string> = { es: "es - español", en: "en - english" };
@@ -189,7 +207,9 @@ const {
                 } else {
                     const target =
                         arg === "~"
-                            ? `/${document.documentElement.lang}/`
+                            ? document.documentElement.lang === "es"
+                                ? "/"
+                                : "/en/"
                             : arg.startsWith("/")
                               ? arg
                               : `/${arg}`;
@@ -213,7 +233,7 @@ const {
                         print("out ok", `${LANG_LABELS[target]} ✓`);
                         // ?lang= lets the middleware persist the choice
                         setTimeout(() => {
-                            window.location.href = `/${target}/?lang=${target}`;
+                            window.location.href = target === "es" ? "/?lang=es" : "/en/?lang=en";
                         }, 600);
                     } else if (typeof line === "string") {
                         print("out", line);
